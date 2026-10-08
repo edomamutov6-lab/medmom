@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedMom kg — Ближе к вашему здоровью</title>
+    <!-- Иконки FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Библиотека Leaflet для интерактивной карты -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        :root {
+            --primary: #00A86B;
+            --primary-dark: #008252;
+            --bg-light: #F4F7F6;
+            --text-dark: #2C3E50;
+            --white: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); }
+
+        /* Шапка */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 5%; background: var(--white); box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--primary); }
+        .nav { display: flex; gap: 25px; }
+        .nav-link { text-decoration: none; color: #666; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: 0.3s; cursor: pointer; }
+        .nav-link.active, .nav-link:hover { color: var(--primary); }
+        .btn-login { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: 600; }
+
+        /* Страницы */
+        .page { display: none; padding: 30px 5%; min-height: 80vh; }
+        .page.active { display: block; }
+
+        /* Главная */
+        .hero { background: linear-gradient(135deg, #e0f2fe, #d1fae5); border-radius: 24px; padding: 40px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .hero-content h1 { font-size: 48px; color: var(--text-dark); }
+        .hero-subtitle { font-size: 20px; color: var(--primary); font-weight: 600; margin-bottom: 15px; }
+        .hero-desc { max-width: 500px; color: #555; margin-bottom: 25px; line-height: 1.5; }
+
+        .search-box { background: var(--white); display: flex; align-items: center; padding: 8px 15px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 600px; gap: 10px; }
+        .search-box input { border: none; outline: none; flex: 1; font-size: 16px; padding: 8px; }
+        .city-select { background: #f1f5f9; padding: 6px 12px; border-radius: 15px; font-size: 14px; font-weight: 500; color: #333; }
+        .btn-search { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: var(--white); padding: 25px; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); cursor: pointer; transition: 0.3s; position: relative; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        .card-icon { font-size: 28px; color: var(--primary); margin-bottom: 15px; }
+        .card h3 { margin-bottom: 8px; }
+        .card p { color: #666; font-size: 14px; }
+        .card .arrow { position: absolute; bottom: 20px; right: 20px; font-size: 18px; color: var(--primary); font-weight: bold; }
+
+        /* Карта */
+        .map-layout { display: flex; height: 75vh; gap: 20px; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .map-sidebar { width: 350px; padding: 20px; overflow-y: auto; border-right: 1px solid #eee; }
+        .sidebar-search { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 15px; outline: none; }
+        .pharm_item { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .pharm_item:hover { background: #f8fafc; }
+        .pharm_item .open { color: var(--primary); font-size: 12px; font-weight: 600; }
+        .map-container { flex: 1; height: 100%; }
+
+        /* Чат */
+        .chat-container { max-width: 600px; margin: 0 auto; background: white; border-radius: 20px; display: flex; flex-direction: column; height: 70vh; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        .chat-header { display: flex; align-items: center; gap: 15px; padding: 15px 20px; background: #f8fafc; border-bottom: 1px solid #eee; }
+        .chat-header img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 10px 15px; border-radius: 15px; max-width: 70%; font-size: 14px; }
+        .message.incoming { background: #f1f5f9; align-self: flex-start; }
+        .message.outgoing { background: var(--primary); color: white; align-self: flex-end; }
+        .chat-input-area { display: flex; padding: 15px; border-top: 1px solid #eee; gap: 10px; }
+        .chat-input-area input { flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 20px; outline: none; }
+        .chat-input-area button { background: var(--primary); color: white; border: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; }
+        
+        .container-inner h2 { margin-bottom: 20px; }
+        .hosp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .hosp-card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        .btn-primary { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 12px; margin-top: 15px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка сайта -->
+    <header class="header">
+        <div class="logo">
+            <i class="fa-solid fa-heart-pulse logo-icon"></i>
+            <span>MedMom <b>kg</b></span>
+        </div>
+        <nav class="nav">
+            <a class="nav-link active" data-page="home"><i class="fa-solid fa-house"></i> Главная</a>
+            <a class="nav-link" data-page="map"><i class="fa-solid fa-map-location-dot"></i> Карта</a>
+            <a class="nav-link" data-page="pharmacy"><i class="fa-solid fa-pills"></i> Аптеки</a>
+            <a class="nav-link" data-page="hospitals"><i class="fa-solid fa-hospital"></i> Больницы</a>
+            <a class="nav-link" data-page="chat"><i class="fa-solid fa-comments"></i> Чат с врачом</a>
+        </nav>
+        <button class="btn-login"><i class="fa-solid fa-user"></i> Войти</button>
+    </header>
+
+    <!-- Основной контент -->
+    <main>
+        <!-- 1. Главная -->
+        <section id="home" class="page active">
+            <div class="hero">
+                <div class="hero-content">
+                    <h1>MedMom <b>kg</b></h1>
+                    <p class="hero-subtitle">Ближе к вашему здоровью</p>
+                    <p class="hero-desc">Аптеки, больницы, онлайн-консультации и запись к врачу на одной карте. Забота о вас и вашей семье — в один клик.</p>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" placeholder="Например: парацетамол, детский врач, больница...">
+                        <div class="city-select"><i class="fa-solid fa-location-dot"></i> Бишкек</div>
+                        <button class="btn-search">Найти</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cards-grid">
+                <div class="card" onclick="switchPage('map')">
+                    <div class="card-icon"><i class="fa-solid fa-map-marked-alt"></i></div>
+                    <h3>Карта</h3>
+                    <p>Ближайшие аптеки и больницы на карте Кыргызстана</p>
+                    <span class="arrow">→</span>
+                </div>
+                <div class="card" onclick="switchPage('pharmacy')">
+                    <div class="card-icon"><i class="fa-solid fa-pills"></i></div>
+                    <h3>Поиск лекарств</h3>
+                    <p>Найдите нужное лекарство и ближайшую аптеку</p>
+                    <span class="arrow">→</span>
+                </div>
+                <div class="card" onclick="switchPage('hospitals')">
+                    <div class="card-icon"><i class="fa-solid fa-hospital-user"></i></div>
+                    <h3>Больницы</h3>
+                    <p>Информация о больницах, специалистах и услугах</p>
+                    <span class="arrow">→</span>
+                </div>
+                <div class="card" onclick="switchPage('chat')">
+                    <div class="card-icon"><i class="fa-solid fa-comments-medical"></i></div>
+                    <h3>Чат с врачом</h3>
+                    <p>Онлайн-консультация или запись на прием</p>
+                    <span class="arrow">→</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Карта -->
+        <section id="map" class="page">
+            <div class="map-layout">
+                <div class="map-sidebar">
+                    <h2>Карта и аптеки</h2>
+                    <input type="text" placeholder="Поиск аптек..." class="sidebar-search">
+                    <div class="pharmacy-list">
+                        <div class="pharm_item">
+                            <h4>Аптека «Неман»</h4>
+                            <p>ул. Киевская 114 • в 350 м</p>
+                            <span class="open">Открыто круглосуточно</span>
+                        </div>
+                        <div class="pharm_item">
+                            <h4>Аптека «36.6»</h4>
+                            <p>пр. Чуй 145 • в 600 м</p>
+                            <span class="open">Открыто до 22:00</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="leaflet-map" class="map-container"></div>
+            </div>
+        </section>
+
+        <!-- 3. Поиск лекарств -->
+        <section id="pharmacy" class="page">
+            <div class="container-inner">
+                <h2>Поиск лекарств в Бишкеке</h2>
+                <div class="search-box" style="margin-bottom: 25px;">
+                    <input type="text" id="drugSearchInput" placeholder="Введите название препарата (например: Парацетамол)...">
+                    <button class="btn-search" onclick="alert('Поиск препарата выполнен!')">Найти</button>
+                </div>
+                <div class="cards-grid">
+                    <div class="card">
+                        <h3>Парацетамол таблетки 500мг</h3>
+                        <p>Цена: <b>45 сом</b></p>
+                        <p>Аптека: Неман (ул. Киевская 114)</p>
+                        <span class="open" style="display:block; margin-top:10px;">В наличии</span>
+                    </div>
+                    <div class="card">
+                        <h3>Ибупрофен сироп детский</h3>
+                        <p>Цена: <b>180 сом</b></p>
+                        <p>Аптека: 36.6 (пр. Чуй 145)</p>
+                        <span class="open" style="display:block; margin-top:10px;">В наличии</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Больницы -->
+        <section id="hospitals" class="page">
+            <div class="container-inner">
+                <h2>Медицинские учреждения Бишкека</h2>
+                <div class="hosp-grid">
+                    <div class="hosp-card">
+                        <h3>Городская больница №1</h3>
+                        <p>Ул. Фучика, 15 • Круглосуточно</p>
+                        <button class="btn-primary" onclick="alert('Запись оформлена!')">Записаться</button>
+                    </div>
+                    <div class="hosp-card">
+                        <h3>Национальный центр материнства</h3>
+                        <p>Микрорайон Джал • Детское отделение</p>
+                        <button class="btn-primary" onclick="alert('Запись оформлена!')">Записаться</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Чат с врачом -->
+        <section id="chat" class="page">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=100&q=80" alt="Doctor">
+                    <div>
+                        <h3>Доктор Айгуль Бектенова</h3>
+                        <p>Терапевт • Онлайн</p>
+                    </div>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message incoming">Здравствуйте! Чем я могу помочь вам сегодня?</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Введите сообщение врачу...">
+                    <button onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Скрипты -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Переключение страниц
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pages = document.querySelectorAll('.page');
+
+        function switchPage(pageId) {
+            pages.forEach(page => page.classList.remove('active'));
+            navLinks.forEach(link => link.classList.remove('active'));
+
+            const targetPage = document.getElementById(pageId);
+            const targetLink = document.querySelector(`[data-page="${pageId}"]`);
+
+            if (targetPage) targetPage.classList.add('active');
+            if (targetLink) targetLink.classList.add('active');
+
+            if (pageId === 'map' && !window.mapInitialized) {
+                initMap();
+                window.mapInitialized = true;
+            }
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const pageId = link.getAttribute('data-page');
+                switchPage(pageId);
+            });
+        });
+
+        // Карта Бишкека
+        function initMap() {
+            const map = L.map('leaflet-map').setView([42.8746, 74.5698], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            L.marker([42.8746, 74.5698]).addTo(map).bindPopup('<b>Вы здесь</b><br>Бишкек').openPopup();
+            L.marker([42.8780, 74.5750]).addTo(map).bindPopup('Аптека Неман');
+            L.marker([42.8700, 74.5600]).addTo(map).bindPopup('Аптека 36.6');
+        }
+
+        // Чат
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const messages = document.getElementById('chatMessages');
+
+            if (input.value.trim() === '') return;
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message outgoing';
+            userMsg.textContent = input.value;
+            messages.appendChild(userMsg);
+
+            const textCopy = input.value;
+            input.value = '';
+            messages.scrollTop = messages.scrollHeight;
+
+            setTimeout(() => {
+                const docMsg = document.createElement('div');
+                docMsg.className = 'message incoming';
+                docMsg.textContent = `Спасибо за вопрос («${textCopy}»)! Рекомендую измерить давление и проконсультироваться очно.`;
+                messages.appendChild(docMsg);
+                messages.scrollTop = messages.scrollHeight;
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
