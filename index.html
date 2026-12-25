@@ -77,6 +77,43 @@
         .hosp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
         .hosp-card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
         .btn-primary { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 12px; margin-top: 15px; cursor: pointer; font-weight: 600; }
+            /* Responsive layout and clear demonstration state */
+        :root { --primary: #087f61; --primary-dark: #075e48; --bg-light: #f4f8f7; }
+        body { line-height: 1.6; }
+        .header { gap: 18px; border-bottom: 1px solid #dbe7e3; }
+        .nav { flex-wrap: wrap; gap: 14px; }
+        .nav-link { padding: 6px 0; }
+        .demo-notice { padding: 10px 5%; background: #e5f3ef; color: #125946; font-size: .9rem; border-bottom: 1px solid #c7e0d8; }
+        .hero { background: linear-gradient(130deg,#dfefeb,#f1fbf7); border: 1px solid #d3e7df; min-height: 290px; }
+        .hero-content { width: 100%; }
+        .card { border: 1px solid #dde7e4; }
+        .card p { padding-right: 16px; }
+        .search-box input, .chat-input-area input { min-width: 0; }
+        .search-box { flex-wrap: wrap; border-radius: 16px; }
+        button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #2f796c; outline-offset: 3px; }
+        .demo-avatar { display:grid; place-items:center; width:45px; height:45px; border-radius:50%; background:#e1f1ea; color:var(--primary); }
+        .empty-results { margin: 16px 0; color:#526b63; }
+        [hidden] { display: none !important; }
+        @media (max-width: 850px) {
+          .header { flex-wrap: wrap; position: relative; }
+          .nav { order: 3; flex: 1 1 100%; justify-content: space-between; gap: 8px 14px; }
+          .nav-link { font-size: .85rem; }
+          .hero { padding: 26px; }
+          .hero-content h1 { font-size: 36px; }
+          .map-layout { height:auto; flex-direction:column; }
+          .map-sidebar { width:100%; max-height:220px; border-right:0; }
+          .map-container { flex:auto; height:420px; }
+        }
+        @media (max-width: 480px) {
+          .page { padding: 20px 4%; }
+          .hero { padding: 20px; min-height: 0; }
+          .hero-content h1 { font-size: 32px; }
+          .cards-grid, .hosp-grid { grid-template-columns: 1fr; }
+          .search-box input { flex: 1 1 65%; }
+          .search-box .btn-search { flex: 1 1 100%; }
+          .map-container { height:360px; }
+          .chat-container { height:65vh; }
+        }
     </style>
 </head>
 <body>
@@ -88,14 +125,16 @@
             <span>MedMom <b>kg</b></span>
         </div>
         <nav class="nav">
-            <a class="nav-link active" data-page="home"><i class="fa-solid fa-house"></i> Главная</a>
-            <a class="nav-link" data-page="map"><i class="fa-solid fa-map-location-dot"></i> Карта</a>
-            <a class="nav-link" data-page="pharmacy"><i class="fa-solid fa-pills"></i> Аптеки</a>
-            <a class="nav-link" data-page="hospitals"><i class="fa-solid fa-hospital"></i> Больницы</a>
-            <a class="nav-link" data-page="chat"><i class="fa-solid fa-comments"></i> Чат с врачом</a>
+            <a class="nav-link active" href="#home" data-page="home"><i class="fa-solid fa-house"></i> Главная</a>
+            <a class="nav-link" href="#map" data-page="map"><i class="fa-solid fa-map-location-dot"></i> Карта</a>
+            <a class="nav-link" href="#pharmacy" data-page="pharmacy"><i class="fa-solid fa-pills"></i> Аптеки</a>
+            <a class="nav-link" href="#hospitals" data-page="hospitals"><i class="fa-solid fa-hospital"></i> Больницы</a>
+            <a class="nav-link" href="#chat" data-page="chat"><i class="fa-solid fa-comments"></i> Чат с врачом</a>
         </nav>
         <button class="btn-login"><i class="fa-solid fa-user"></i> Войти</button>
     </header>
+
+    <div class="demo-notice" role="note"><strong>Демонстрационный проект.</strong> Данные, цены и записи условные. Это не медицинский сервис. Не вводите личные или медицинские сведения.</div>
 
     <!-- Основной контент -->
     <main>
@@ -108,9 +147,9 @@
                     <p class="hero-desc">Аптеки, больницы, онлайн-консультации и запись к врачу на одной карте. Забота о вас и вашей семье — в один клик.</p>
                     <div class="search-box">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" placeholder="Например: парацетамол, детский врач, больница...">
+                        <input type="text" id="homeSearch" aria-label="Поиск по демонстрационному каталогу" placeholder="Например: парацетамол...">
                         <div class="city-select"><i class="fa-solid fa-location-dot"></i> Бишкек</div>
-                        <button class="btn-search">Найти</button>
+                        <button class="btn-search" id="homeSearchButton">Найти в каталоге</button>
                     </div>
                 </div>
             </div>
@@ -148,7 +187,7 @@
             <div class="map-layout">
                 <div class="map-sidebar">
                     <h2>Карта и аптеки</h2>
-                    <input type="text" placeholder="Поиск аптек..." class="sidebar-search">
+                    <input type="text" placeholder="Поиск аптек..." aria-label="Поиск аптек" class="sidebar-search">
                     <div class="pharmacy-list">
                         <div class="pharm_item">
                             <h4>Аптека «Неман»</h4>
@@ -171,10 +210,11 @@
             <div class="container-inner">
                 <h2>Поиск лекарств в Бишкеке</h2>
                 <div class="search-box" style="margin-bottom: 25px;">
-                    <input type="text" id="drugSearchInput" placeholder="Введите название препарата (например: Парацетамол)...">
-                    <button class="btn-search" onclick="alert('Поиск препарата выполнен!')">Найти</button>
+                    <input type="text" id="drugSearchInput" aria-label="Название препарата" placeholder="Введите название препарата (например: Парацетамол)...">
+                    <button class="btn-search" id="drugSearchButton">Найти</button>
                 </div>
-                <div class="cards-grid">
+                <p class="empty-results" id="emptyResults" role="status" hidden>В демонстрационном каталоге ничего не найдено.</p>
+                <div class="cards-grid" id="drugCards">
                     <div class="card">
                         <h3>Парацетамол таблетки 500мг</h3>
                         <p>Цена: <b>45 сом</b></p>
@@ -199,12 +239,12 @@
                     <div class="hosp-card">
                         <h3>Городская больница №1</h3>
                         <p>Ул. Фучика, 15 • Круглосуточно</p>
-                        <button class="btn-primary" onclick="alert('Запись оформлена!')">Записаться</button>
+                        <button class="btn-primary" onclick="alert('Демонстрация записи: реальная заявка не отправлена.')">Записаться</button>
                     </div>
                     <div class="hosp-card">
                         <h3>Национальный центр материнства</h3>
                         <p>Микрорайон Джал • Детское отделение</p>
-                        <button class="btn-primary" onclick="alert('Запись оформлена!')">Записаться</button>
+                        <button class="btn-primary" onclick="alert('Демонстрация записи: реальная заявка не отправлена.')">Записаться</button>
                     </div>
                 </div>
             </div>
@@ -214,18 +254,18 @@
         <section id="chat" class="page">
             <div class="chat-container">
                 <div class="chat-header">
-                    <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=100&q=80" alt="Doctor">
+                    <div class="demo-avatar" aria-hidden="true"><i class="fa-solid fa-comments"></i></div>
                     <div>
-                        <h3>Доктор Айгуль Бектенова</h3>
-                        <p>Терапевт • Онлайн</p>
+                        <h3>Демо-чат</h3>
+                        <p>Имитация интерфейса · без консультаций</p>
                     </div>
                 </div>
                 <div class="chat-messages" id="chatMessages">
-                    <div class="message incoming">Здравствуйте! Чем я могу помочь вам сегодня?</div>
+                    <div class="message incoming">Это демонстрация чата. Напишите любое тестовое сообщение без личных данных.</div>
                 </div>
                 <div class="chat-input-area">
-                    <input type="text" id="chatInput" placeholder="Введите сообщение врачу...">
-                    <button onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                    <input type="text" id="chatInput" aria-label="Тестовое сообщение" placeholder="Введите тестовое сообщение...">
+                    <button aria-label="Отправить тестовое сообщение" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
                 </div>
             </div>
         </section>
@@ -269,7 +309,7 @@
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
 
-            L.marker([42.8746, 74.5698]).addTo(map).bindPopup('<b>Вы здесь</b><br>Бишкек').openPopup();
+            L.marker([42.8746, 74.5698]).addTo(map).bindPopup('<b>Центр карты</b><br>Бишкек').openPopup();
             L.marker([42.8780, 74.5750]).addTo(map).bindPopup('Аптека Неман');
             L.marker([42.8700, 74.5600]).addTo(map).bindPopup('Аптека 36.6');
         }
@@ -293,11 +333,35 @@
             setTimeout(() => {
                 const docMsg = document.createElement('div');
                 docMsg.className = 'message incoming';
-                docMsg.textContent = `Спасибо за вопрос («${textCopy}»)! Рекомендую измерить давление и проконсультироваться очно.`;
+                docMsg.textContent = `Демо: сообщение «${textCopy}» получено. Реальный врач не подключён.`;
                 messages.appendChild(docMsg);
                 messages.scrollTop = messages.scrollHeight;
             }, 1000);
         }
+        // Local filtering for the demonstration catalog.
+        const drugInput = document.getElementById('drugSearchInput');
+        const filterDrugs = () => {
+            const q = drugInput.value.trim().toLocaleLowerCase('ru');
+            let count = 0;
+            document.querySelectorAll('#drugCards .card').forEach(card => {
+                const show = card.textContent.toLocaleLowerCase('ru').includes(q);
+                card.hidden = !show;
+                if (show) count++;
+            });
+            document.getElementById('emptyResults').hidden = count > 0;
+        };
+        document.getElementById('drugSearchButton').addEventListener('click', filterDrugs);
+        drugInput.addEventListener('input', filterDrugs);
+        const homeSearch = document.getElementById('homeSearch');
+        const searchFromHome = () => { drugInput.value = homeSearch.value; switchPage('pharmacy'); filterDrugs(); };
+        document.getElementById('homeSearchButton').addEventListener('click', searchFromHome);
+        homeSearch.addEventListener('keydown', e => { if (e.key === 'Enter') searchFromHome(); });
+        document.querySelector('.sidebar-search').addEventListener('input', e => {
+            const q = e.target.value.trim().toLocaleLowerCase('ru');
+            document.querySelectorAll('.pharm_item').forEach(item => { item.hidden = !item.textContent.toLocaleLowerCase('ru').includes(q); });
+        });
+        document.querySelector('.btn-login').addEventListener('click', () => alert('В этой демонстрации нет регистрации и личных кабинетов.'));
+        document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
     </script>
 </body>
 </html>
